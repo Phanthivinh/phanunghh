@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thí Nghiệm Ảo: Chuẩn Độ Acid - Base</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        /* Burette styling */
+        .burette {
+            width: 60px;
+            height: 350px;
+            background: linear-gradient(to bottom, transparent 0%, rgba(255, 255, 255, 0.3) 100%);
+            border: 3px solid #333;
+            border-radius: 8px 8px 15px 15px;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .burette-liquid {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+            border-radius: 0 0 12px 12px;
+            transition: height 0.3s ease;
+        }
+
+        .burette-tip {
+            width: 15px;
+            height: 30px;
+            background: #333;
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 0 0 8px 8px;
+        }
+
+        /* Flask styling */
+        .erlenmeyer-flask {
+            width: 200px;
+            height: 250px;
+            position: relative;
+        }
+
+        .flask-body {
+            width: 100%;
+            height: 180px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.1) 100%);
+            border: 3px solid #333;
+            clip-path: polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flask-neck {
+            width: 50%;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 3px solid #333;
+            border-bottom: none;
+            margin: 0 auto;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .flask-liquid {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            transition: all 0.5s ease;
+            clip-path: polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%);
+        }
+
+        .droplet {
+            width: 8px;
+            height: 12px;
+            background: #3b82f6;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            position: absolute;
+            opacity: 0;
+            animation: drop 1s ease-in;
+        }
+
+        @keyframes drop {
+            0% {
+                top: -30px;
+                opacity: 1;
+            }
+
+            100% {
+                top: 100px;
+                opacity: 0;
+            }
+        }
+
+        .fade-enter-active,
+        .fade-leave-active {
+            transition: opacity 0.3s ease;
+        }
+
+        .fade-enter-from,
+        .fade-leave-to {
+            opacity: 0;
+        }
+
+        .scale-up {
+            animation: scaleUp 0.3s ease;
+        }
+
+        @keyframes scaleUp {
+            0% {
+                transform: scale(0.95);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        /* pH indicator colors */
+        .ph-meter {
+            background: linear-gradient(to right,
+                    #ef4444 0%,
+                    #f97316 14%,
+                    #facc15 28%,
+                    #84cc16 42%,
+                    #22c55e 56%,
+                    #14b8a6 70%,
+                    #3b82f6 84%,
+                    #8b5cf6 100%);
+            height: 30px;
+            border-radius: 15px;
+            position: relative;
+        }
+
+        .ph-indicator {
+            width: 4px;
+            height: 40px;
+            background: white;
+            position: absolute;
+            top: -5px;
+            border: 2px solid #333;
+            border-radius: 2px;
+            transition: left 0.5s ease;
+        }
+    </style>
+</head>
+
+<body class="text-slate-800">
+
+    <div id="app" class="min-h-screen flex flex-col">
+
+        <!-- Navigation -->
+        <nav class="bg-white shadow-md sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16">
+                    <div class="flex items-center">
+                        <span class="text-2xl font-extrabold text-blue-600 mr-2">NaOH + HCl</span>
+                        <span class="font-bold text-xl">Hóa Học 10: Chuẩn Độ Acid - Base</span>
+                    </div>
+                    <div class="hidden md:flex space-x-4 items-center">
+                        <button v-for="tab in tabs" :key="tab.id" @click="currentTab = tab.id"
+                            :class="['px-3 py-2 rounded-md text-sm font-medium transition-colors', 
+                                 currentTab === tab.id ? 'bg-blue-100 text-blue-700' : 'text-slate-600 hover:bg-slate-100']">
+                            {{ tab.name }}
+                        </button>
+                    </div>
+                    <div class="md:hidden flex items-center">
+                        <select v-model="currentTab"
+                            class="form-select block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                            <option v-for="tab in tabs" :value="tab.id">{{ tab.name }}</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+            <!-- Tab 1: Theory -->
+            <transition name="fade" mode="out-in">
+                <div v-if="currentTab === 'theory'" class="space-y-8">
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10 border-l-8 border-blue-500">
+                        <h2 class="text-3xl font-bold mb-4 text-blue-800">1. Chuẩn Độ Acid - Base</h2>
+                        <p class="text-lg mb-4">
+                            Chuẩn độ acid-base là phương pháp xác định nồng độ của một dung dịch acid hoặc base dựa trên
+                            phản ứng trung hòa.
+                            Trong thí nghiệm này, ta dùng dung dịch NaOH (màu không màu) làm chất chuẩn độ để xác định
+                            nồng độ HCl.
+                        </p>
+
+                        <div class="grid md:grid-cols-2 gap-6 my-6">
+                            <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                                <h4 class="font-bold text-blue-800 mb-2">Chất chuẩn độ</h4>
+                                <p class="text-sm"><strong>NaOH</strong> - Natri hidroxit</p>
+                                <p class="text-sm">Màu: <span class="text-blue-600 font-bold">Không màu</span></p>
+                                <p class="text-sm">Vai trò: Chất base (nhận H⁺)</p>
+                            </div>
+                            <div class="bg-red-50 p-4 rounded-xl border border-red-200">
+                                <h4 class="font-bold text-red-800 mb-2">Chất cần xác định</h4>
+                                <p class="text-sm"><strong>HCl</strong> - Axit clohidric</p>
+                                <p class="text-sm">Màu: <span class="text-red-600 font-bold">Không màu</span></p>
+                                <p class="text-sm">Vai trò: Chất acid (nhường H⁺)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10">
+                        <h3 class="text-2xl font-bold mb-4 text-slate-800">2. Phương Trình Hóa Học</h3>
+                        <div class="bg-slate-50 p-6 rounded-xl text-center my-4 border border-slate-200">
+                            <p class="text-xl md:text-3xl font-mono font-bold text-slate-800">
+                                NaOH + HCl → NaCl + H₂O
+                            </p>
+                        </div>
+
+                        <div class="bg-gradient-to-r from-blue-50 to-red-50 p-6 rounded-xl my-4">
+                            <h4 class="text-lg font-bold mb-3 text-slate-800">Phương trình ion rút gọn</h4>
+                            <div class="bg-white p-3 rounded-lg font-mono text-lg text-center border">
+                                H⁺ + OH⁻ → H₂O
+                            </div>
+                            <p class="mt-3 text-sm text-slate-600">
+                                Đây là phản ứng trung hòa cơ bản giữa ion H⁺ từ acid và ion OH⁻ từ base
+                            </p>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-6 mt-6">
+                            <div class="bg-white rounded-xl shadow p-6 border-l-4 border-red-500">
+                                <h4 class="text-lg font-bold mb-3 text-red-600">Acid HCl</h4>
+                                <p class="mb-2 text-sm">Điện li hoàn toàn:</p>
+                                <div
+                                    class="bg-red-50 p-3 rounded-lg font-mono text-sm text-center border border-red-100">
+                                    HCl → H⁺ + Cl⁻
+                                </div>
+                                <p class="mt-3 text-sm text-slate-600">
+                                    <strong>Vai trò:</strong> Nhường proton (H⁺)
+                                </p>
+                            </div>
+
+                            <div class="bg-white rounded-xl shadow p-6 border-l-4 border-blue-500">
+                                <h4 class="text-lg font-bold mb-3 text-blue-600">Base NaOH</h4>
+                                <p class="mb-2 text-sm">Điện li hoàn toàn:</p>
+                                <div
+                                    class="bg-blue-50 p-3 rounded-lg font-mono text-sm text-center border border-blue-100">
+                                    NaOH → Na⁺ + OH⁻
+                                </div>
+                                <p class="mt-3 text-sm text-slate-600">
+                                    <strong>Vai trò:</strong> Cung cấp ion OH⁻
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10">
+                        <h3 class="text-2xl font-bold mb-4 text-slate-800">3. Điểm Tương Đương và Chỉ Thị</h3>
+                        <p class="mb-4">
+                            Khi chuẩn độ đạt <strong>điểm tương đương</strong>, lượng NaOH vừa đủ để phản ứng hết với
+                            HCl.
+                            Ta sử dụng <strong>chỉ thị phenolphtalein</strong> để nhận biết điểm kết thúc.
+                        </p>
+                        <div
+                            class="bg-gradient-to-r from-red-100 via-pink-100 to-purple-100 p-6 rounded-xl text-center">
+                            <p class="font-bold text-lg">Hiện tượng nhận biết:</p>
+                            <p class="text-2xl mt-2">⚪ Không màu → 🌸 Hồng nhạt (pH > 7)</p>
+                            <p class="text-sm mt-2 text-slate-600">Phenolphtalein chuyển màu ở pH 8.2-10</p>
+                        </div>
+
+                        <div class="mt-6 p-4 bg-yellow-50 rounded-xl border-l-4 border-yellow-400">
+                            <h4 class="font-bold text-yellow-800 mb-2">⚠️ Lưu ý quan trọng</h4>
+                            <ul class="text-sm text-yellow-800 space-y-1">
+                                <li>• Dung dịch HCl ban đầu có pH < 7 (acid)</li>
+                                <li>• Khi thêm NaOH, pH tăng dần</li>
+                                <li>• Tại điểm tương đương, pH ≈ 7 (trung tính)</li>
+                                <li>• Phenolphtalein chuyển màu khi pH > 8.2</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center mt-8">
+                        <button @click="currentTab = 'simulation'"
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transform transition hover:scale-105">
+                            Bắt đầu Chuẩn Độ &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Simulation -->
+                <div v-else-if="currentTab === 'simulation'" class="space-y-6">
+                    <div class="grid lg:grid-cols-3 gap-8">
+                        <!-- Control Panel -->
+                        <div class="lg:col-span-1 bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-2xl font-bold mb-6 text-slate-800">Thông số thí nghiệm</h2>
+
+                            <!-- HCl Volume -->
+                            <div class="mb-6">
+                                <label class="flex justify-between font-bold text-red-600 mb-2">
+                                    <span>Thể tích HCl</span>
+                                    <span>{{ params.hclVolume }} mL</span>
+                                </label>
+                                <input type="range" v-model.number="params.hclVolume" min="10" max="50" step="5"
+                                    class="w-full">
+                                <p class="text-xs text-slate-500 mt-1">Thể tích dung dịch cần chuẩn độ</p>
+                            </div>
+
+                            <!-- NaOH Concentration -->
+                            <div class="mb-6">
+                                <label class="flex justify-between font-bold text-blue-600 mb-2">
+                                    <span>Nồng độ NaOH</span>
+                                    <span>{{ params.naohConc }} M</span>
+                                </label>
+                                <input type="range" v-model.number="params.naohConc" min="0.01" max="0.2" step="0.01"
+                                    class="w-full">
+                                <p class="text-xs text-slate-500 mt-1">Nồng độ dung dịch chuẩn</p>
+                            </div>
+
+                            <!-- Phenolphthalein indicator -->
+                            <div class="mb-6 p-4 bg-pink-50 rounded-lg border border-pink-200">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-pink-800">Chỉ thị Phenolphtalein</span>
+                                    <span class="text-2xl">🧪</span>
+                                </div>
+                                <p class="text-xs text-pink-700 mt-2">Chuyển màu ở pH 8.2-10 (không màu → hồng)</p>
+                            </div>
+
+                            <div class="border-t pt-6 space-y-3">
+                                <button v-if="!titrationStarted" @click="startAutoTitration"
+                                    class="w-full py-3 rounded-xl font-bold text-white bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 shadow-md transition transform hover:-translate-y-1">
+                                    Bắt đầu Chuẩn độ tự động
+                                </button>
+                                <div v-else-if="!titrationComplete" class="text-center py-3">
+                                    <div class="animate-pulse text-blue-600 font-bold">
+                                        <div class="mb-2">⏳ Đang chuẩn độ tự động...</div>
+                                        <div class="text-sm text-slate-600">Vui lòng chờ</div>
+                                    </div>
+                                </div>
+                                <button @click="resetTitration"
+                                    class="w-full py-2 rounded-xl font-bold text-slate-600 border border-slate-300 hover:bg-slate-50">
+                                    Làm lại
+                                </button>
+                            </div>
+
+                            <!-- Results -->
+                            <div v-if="titrationComplete"
+                                class="mt-6 p-4 bg-green-50 rounded-xl border-2 border-green-500 scale-up">
+                                <h3 class="font-bold text-green-800 mb-2">✓ Kết quả</h3>
+                                <p class="text-sm"><strong>Thể tích NaOH:</strong> {{ volumeUsed.toFixed(2) }} mL</p>
+                                <p class="text-sm"><strong>Nồng độ HCl:</strong> {{ calculatedConc.toFixed(4) }} M</p>
+                                <p class="text-sm"><strong>pH cuối:</strong> {{ currentPH.toFixed(2) }}</p>
+                                <p class="text-xs text-green-700 mt-2 italic">Đã đạt điểm tương đương!</p>
+                            </div>
+                        </div>
+
+                        <!-- Visual Simulation -->
+                        <div class="lg:col-span-2 bg-white rounded-2xl shadow-lg p-6">
+                            <h3 class="text-xl font-bold mb-6 text-slate-800 text-center">Mô phỏng chuẩn độ</h3>
+
+                            <div class="flex justify-center items-start gap-12 min-h-[400px]">
+                                <!-- Burette -->
+                                <div class="flex flex-col items-center">
+                                    <div class="text-sm font-bold mb-2 text-blue-600">Burette NaOH</div>
+                                    <div class="burette relative">
+                                        <div class="burette-liquid" :style="{ height: buretteLevel + '%' }"></div>
+                                        <div class="burette-tip"></div>
+                                        <!-- Scale marks -->
+                                        <div class="absolute top-2 right-full mr-2 text-xs">0</div>
+                                        <div class="absolute top-1/2 right-full mr-2 text-xs">25</div>
+                                        <div class="absolute bottom-2 right-full mr-2 text-xs">50</div>
+
+                                        <!-- Droplet animation -->
+                                        <div v-if="showDroplet" class="droplet"
+                                            style="left: 50%; transform: translateX(-50%);"></div>
+                                    </div>
+                                    <div class="text-xs mt-2 font-mono">{{ volumeUsed.toFixed(1) }} mL</div>
+                                </div>
+
+                                <!-- Erlenmeyer Flask -->
+                                <div class="flex flex-col items-center">
+                                    <div class="text-sm font-bold mb-2 text-red-600">Bình tam giác</div>
+                                    <div class="erlenmeyer-flask">
+                                        <div class="flask-neck"></div>
+                                        <div class="flask-body">
+                                            <div class="flask-liquid" :style="{ 
+                                                 height: flaskLiquidHeight + '%',
+                                                 background: flaskColor
+                                             }">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="text-xs mt-2">
+                                        <span v-if="!titrationStarted">HCl + Phenolphtalein</span>
+                                        <span v-else-if="!titrationComplete" class="text-blue-600 font-bold">Đang
+                                            chuẩn độ...</span>
+                                        <span v-else class="text-pink-500 font-bold">Điểm kết thúc!</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- pH Meter -->
+                            <div class="mt-8">
+                                <div class="text-center mb-2">
+                                    <span class="text-sm font-bold">pH Meter: </span>
+                                    <span class="text-2xl font-bold" :style="{ color: phColor }">{{ currentPH.toFixed(2)
+                                        }}</span>
+                                </div>
+                                <div class="ph-meter relative">
+                                    <div class="ph-indicator" :style="{ left: (currentPH / 14 * 100) + '%' }"></div>
+                                </div>
+                                <div class="flex justify-between text-xs mt-1">
+                                    <span>0 (Acid mạnh)</span>
+                                    <span>7 (Trung tính)</span>
+                                    <span>14 (Base mạnh)</span>
+                                </div>
+                            </div>
+
+                            <!-- Progress info -->
+                            <div class="mt-8 text-center">
+                                <div class="inline-block bg-slate-100 px-6 py-3 rounded-full">
+                                    <span class="text-sm font-medium">Số giọt đã thêm: <strong class="text-blue-600">{{
+                                            dropCount }}</strong></span>
+                                    <span class="mx-3">|</span>
+                                    <span class="text-sm font-medium">Tiến độ: <strong class="text-blue-600">{{
+                                            progress.toFixed(1) }}%</strong></span>
+                                </div>
+                            </div>
+
+                            <!-- Chart -->
+                            <div class="mt-8 bg-slate-50 p-4 rounded-xl h-64">
+                                <canvas id="titrationChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Experiment Log -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <h3 class="text-lg font-bold mb-4">Nhật ký chuẩn độ</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Lần
+                                        </th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-red-600 uppercase">V
+                                            HCl (mL)</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-blue-600 uppercase">C
+                                            NaOH (M)</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-blue-600 uppercase">V
+                                            NaOH (mL)</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-orange-600 uppercase">C
+                                            HCl (M)</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-purple-600 uppercase">pH
+                                            cuối</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr v-for="(log, index) in experimentLogs" :key="index" class="hover:bg-slate-50">
+                                        <td class="px-6 py-4 text-sm text-gray-500">#{{ index + 1 }}</td>
+                                        <td class="px-6 py-4 text-sm font-medium">{{ log.vHCl }}</td>
+                                        <td class="px-6 py-4 text-sm font-medium">{{ log.cNaOH }}</td>
+                                        <td class="px-6 py-4 text-sm font-medium">{{ log.vNaOH }}</td>
+                                        <td class="px-6 py-4 text-sm font-bold text-orange-600">{{ log.cHCl }}</td>
+                                        <td class="px-6 py-4 text-sm font-bold text-purple-600">{{ log.pH }}</td>
+                                    </tr>
+                                    <tr v-if="experimentLogs.length === 0">
+                                        <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-400 italic">Chưa
+                                            có dữ liệu</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Practice -->
+                <div v-else-if="currentTab === 'practice'" class="space-y-8">
+
+                    <!-- Balancing Exercise -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10">
+                        <h3 class="text-xl font-bold mb-6 text-slate-800">Cân bằng phương trình</h3>
+                        <p class="mb-4 text-slate-600">Điền hệ số thích hợp vào phương trình:</p>
+
+                        <div
+                            class="flex flex-wrap items-center justify-center gap-2 md:gap-3 text-base md:text-xl font-mono bg-slate-50 p-6 rounded-xl border border-slate-200">
+                            <input type="number" v-model="balance.naoh"
+                                class="w-12 p-1 text-center border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none">
+                            NaOH
+                            <span>+</span>
+                            <input type="number" v-model="balance.hcl"
+                                class="w-12 p-1 text-center border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none">
+                            HCl
+                            <span>→</span>
+                            <input type="number" v-model="balance.nacl"
+                                class="w-12 p-1 text-center border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none">
+                            NaCl
+                            <span>+</span>
+                            <input type="number" v-model="balance.h2o"
+                                class="w-12 p-1 text-center border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 outline-none">
+                            H₂O
+                        </div>
+
+                        <div class="mt-6 text-center">
+                            <button @click="checkBalance"
+                                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg shadow transition">
+                                Kiểm tra kết quả
+                            </button>
+                            <p v-if="balanceMessage"
+                                :class="['mt-3 font-bold', balanceSuccess ? 'text-green-600' : 'text-red-500']">
+                                {{ balanceMessage }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Calculation Exercise -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10">
+                        <h3 class="text-xl font-bold mb-4 text-slate-800">Bài tập tính toán</h3>
+                        <div class="bg-blue-50 p-6 rounded-xl border-l-4 border-blue-500 mb-6">
+                            <p class="font-medium mb-2">Đề bài:</p>
+                            <p>Chuẩn độ {{ calcProblem.vHCl }} mL dung dịch HCl bằng dung dịch NaOH {{
+                                calcProblem.cNaOH }} M.
+                                Hết {{ calcProblem.vNaOH }} mL NaOH. Tính nồng độ mol/L của HCl.</p>
+                        </div>
+
+                        <div class="flex items-center justify-center gap-4">
+                            <label class="font-bold">Nồng độ HCl:</label>
+                            <input type="number" v-model="userAnswer" step="0.0001"
+                                class="w-32 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                                placeholder="0.0000">
+                            <span class="font-bold">M</span>
+                        </div>
+
+                        <div class="mt-6 text-center">
+                            <button @click="checkCalculation"
+                                class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg shadow transition">
+                                Kiểm tra đáp án
+                            </button>
+                            <p v-if="calcMessage"
+                                :class="['mt-3 font-bold', calcCorrect ? 'text-green-600' : 'text-orange-600']">
+                                {{ calcMessage }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- pH Recognition -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10">
+                        <h3 class="text-xl font-bold mb-6 text-slate-800">Nhận biết pH trong chuẩn độ</h3>
+                        <p class="mb-6 text-slate-600">Chọn giá trị pH phù hợp cho từng giai đoạn:</p>
+
+                        <div class="space-y-4">
+                            <div v-for="(stage, idx) in phStages" :key="idx"
+                                class="p-4 rounded-xl border-2 border-gray-200 hover:border-blue-300 transition">
+                                <p class="font-bold mb-2">{{ stage.name }}</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <button v-for="ph in stage.options" :key="ph" @click="selectPH(idx, ph)"
+                                        :class="['px-4 py-2 rounded-lg border-2 transition',
+                                        stage.selected === ph ? 'bg-blue-500 text-white border-blue-500' : 'bg-white text-slate-700 border-gray-300 hover:border-blue-400']">
+                                        pH = {{ ph }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-center mt-6">
+                            <button @click="checkPHStages"
+                                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg shadow transition">
+                                Kiểm tra kết quả
+                            </button>
+                            <button @click="resetPH" class="ml-3 text-slate-500 underline hover:text-blue-600">Làm
+                                lại</button>
+                            <p v-if="phMessage"
+                                :class="['mt-3 font-bold', phCorrect ? 'text-green-600' : 'text-red-500']">
+                                {{ phMessage }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Quiz -->
+                <div v-else-if="currentTab === 'quiz'" class="max-w-3xl mx-auto space-y-6">
+                    <div class="bg-white rounded-2xl shadow-lg p-8">
+                        <h2 class="text-2xl font-bold mb-6 text-slate-800 border-b pb-4">Kiểm tra kiến thức</h2>
+
+                        <div v-for="(q, idx) in questions" :key="idx" class="mb-8">
+                            <p class="font-bold text-lg mb-3">
+                                <span class="text-blue-600">Câu {{ idx + 1 }}:</span> {{ q.text }}
+                            </p>
+                            <div class="space-y-2">
+                                <label v-for="(opt, oIdx) in q.options" :key="oIdx"
+                                    class="flex items-center p-3 rounded-lg border cursor-pointer transition-colors"
+                                    :class="[
+                                    q.userAnswer === oIdx 
+                                        ? (q.showResult 
+                                            ? (oIdx === q.correct ? 'bg-green-100 border-green-500' : 'bg-red-100 border-red-500')
+                                            : 'bg-blue-50 border-blue-500')
+                                        : (q.showResult && oIdx === q.correct ? 'bg-green-100 border-green-500' : 'hover:bg-gray-50 border-gray-200')
+                                ]">
+                                    <input type="radio" :name="'q'+idx" :value="oIdx" v-model="q.userAnswer"
+                                        :disabled="q.showResult" class="h-4 w-4 text-blue-600">
+                                    <span class="ml-3 text-slate-700" v-html="opt"></span>
+                                    <span v-if="q.showResult && oIdx === q.correct"
+                                        class="ml-auto text-green-600 font-bold">✓</span>
+                                    <span v-if="q.showResult && q.userAnswer === oIdx && oIdx !== q.correct"
+                                        class="ml-auto text-red-600 font-bold">✗</span>
+                                </label>
+                            </div>
+                            <div v-if="q.showResult"
+                                class="mt-2 p-3 bg-yellow-50 text-sm text-yellow-800 rounded border border-yellow-200">
+                                <strong>Giải thích:</strong> {{ q.explanation }}
+                            </div>
+                        </div>
+
+                        <div class="text-center pt-4">
+                            <button v-if="!quizSubmitted" @click="submitQuiz"
+                                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-10 rounded-full shadow-lg transform transition hover:-translate-y-1">
+                                Nộp bài
+                            </button>
+                            <div v-else class="text-center">
+                                <p class="text-2xl font-bold text-slate-800 mb-2">
+                                    Điểm số: <span class="text-blue-600">{{ calculateScore() }}/{{ questions.length
+                                        }}</span>
+                                </p>
+                                <button @click="resetQuiz" class="text-slate-500 underline hover:text-blue-600">Làm
+                                    lại</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+
+        </main>
+
+        <footer class="bg-white border-t mt-12 py-6">
+            <div class="max-w-7xl mx-auto px-4 text-center text-slate-500 text-sm">
+                <p>© 2023 Thí nghiệm Hóa học ảo lớp 10. Interactive Chemistry Learning.</p>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, computed, watch } = Vue;
+
+        createApp({
+            setup() {
+                const currentTab = ref('theory');
+                const tabs = [
+                    { id: 'theory', name: 'Lý Thuyết' },
+                    { id: 'simulation', name: 'Chuẩn Độ' },
+                    { id: 'practice', name: 'Thực Hành' },
+                    { id: 'quiz', name: 'Trắc Nghiệm' }
+                ];
+
+                // Simulation parameters
+                const params = reactive({
+                    hclVolume: 25,    // mL
+                    naohConc: 0.1     // M
+                });
+
+                const titrationStarted = ref(false);
+                const titrationComplete = ref(false);
+                const dropCount = ref(0);
+                const volumeUsed = ref(0);
+                const isDropping = ref(false);
+                const showDroplet = ref(false);
+                const experimentLogs = ref([]);
+                const currentPH = ref(1);
+
+                // Calculated concentration
+                const calculatedConc = computed(() => {
+                    // n(NaOH) = C * V; n(HCl) = n(NaOH) (1:1 ratio)
+                    // C(HCl) = n(HCl) / V(HCl)
+                    const nNaOH = params.naohConc * (volumeUsed.value / 1000); // mol
+                    const nHCl = nNaOH;
+                    const cHCl = nHCl / (params.hclVolume / 1000);
+                    return cHCl;
+                });
+
+                // Target volume for equivalence point
+                const targetVolume = ref(0);
+
+                const progress = computed(() => {
+                    if (targetVolume.value === 0) return 0;
+                    return Math.min((volumeUsed.value / targetVolume.value) * 100, 100);
+                });
+
+                const buretteLevel = computed(() => {
+                    return 100 - (volumeUsed.value / 50) * 100; // Assuming 50mL burette
+                });
+
+                const flaskLiquidHeight = computed(() => {
+                    return 30 + (volumeUsed.value / targetVolume.value) * 20; // Visual effect
+                });
+
+                const flaskColor = computed(() => {
+                    if (!titrationStarted.value) {
+                        return 'linear-gradient(180deg, #fee2e2 0%, #fecaca 100%)'; // Light red (acid)
+                    }
+
+                    const ratio = volumeUsed.value / targetVolume.value;
+
+                    if (ratio < 0.95) {
+                        // Still acidic - light red
+                        return 'linear-gradient(180deg, #fee2e2 0%, #fecaca 100%)';
+                    } else if (ratio < 1.0) {
+                        // Near equivalence - very light pink
+                        return 'linear-gradient(180deg, #fef3c7 0%, #fde68a 100%)';
+                    } else {
+                        // Pink (phenolphthalein indicator in basic solution)
+                        return 'linear-gradient(180deg, #fce7f3 0%, #fbcfe8 100%)';
+                    }
+                });
+
+                const phColor = computed(() => {
+                    const ph = currentPH.value;
+                    if (ph < 3) return '#ef4444';
+                    if (ph < 5) return '#f97316';
+                    if (ph < 7) return '#facc15';
+                    if (ph < 9) return '#22c55e';
+                    if (ph < 11) return '#14b8a6';
+                    if (ph < 13) return '#3b82f6';
+                    return '#8b5cf6';
+                });
+
+                let chartInstance = null;
+                const chartData = reactive({ labels: [], data: [] });
+                let autoTitrationInterval = null;
+
+                const startAutoTitration = () => {
+                    console.log('Starting auto-titration...');
+                    titrationStarted.value = true;
+
+                    // Calculate target volume based on a random HCl concentration (0.01-0.1 M)
+                    const randomCHCl = 0.01 + Math.random() * 0.09;
+                    targetVolume.value = (randomCHCl * params.hclVolume) / params.naohConc;
+
+                    currentPH.value = 1 + Math.random() * 2; // pH 1-3 (strong acid)
+
+                    chartData.labels = [0];
+                    chartData.data = [currentPH.value];
+
+                    // Wait for chart to be ready
+                    setTimeout(() => {
+                        updateChart();
+
+                        // Start auto-titration with simple interval
+                        autoTitrationInterval = setInterval(() => {
+                            if (titrationComplete.value) {
+                                clearInterval(autoTitrationInterval);
+                                autoTitrationInterval = null;
+                                console.log('Titration complete!');
+                                return;
+                            }
+
+                            // Add drop
+                            dropCount.value++;
+                            volumeUsed.value += 0.1;
+
+                            // Update pH
+                            const ratio = volumeUsed.value / targetVolume.value;
+                            if (ratio < 0.8) {
+                                currentPH.value = 2 + ratio * 4;
+                            } else if (ratio < 0.98) {
+                                currentPH.value = 5 + (ratio - 0.8) * 11;
+                            } else if (ratio < 1.02) {
+                                currentPH.value = 7 + (ratio - 0.98) * 50;
+                            } else {
+                                currentPH.value = Math.min(9 + (ratio - 1.02) * 10, 12);
+                            }
+
+                            // Update chart
+                            chartData.labels.push(volumeUsed.value);
+                            chartData.data.push(currentPH.value);
+                            updateChart();
+
+                            // Check endpoint
+                            if (currentPH.value >= 8.2) {
+                                titrationComplete.value = true;
+                                clearInterval(autoTitrationInterval);
+                                autoTitrationInterval = null;
+
+                                experimentLogs.value.unshift({
+                                    vHCl: params.hclVolume,
+                                    cNaOH: params.naohConc,
+                                    vNaOH: volumeUsed.value.toFixed(2),
+                                    cHCl: calculatedConc.value.toFixed(4),
+                                    pH: currentPH.value.toFixed(2)
+                                });
+                            }
+                        }, 300);
+                    }, 100);
+                };
+
+                const resetTitration = () => {
+                    if (autoTitrationInterval) {
+                        clearInterval(autoTitrationInterval);
+                    }
+                    titrationStarted.value = false;
+                    titrationComplete.value = false;
+                    dropCount.value = 0;
+                    volumeUsed.value = 0;
+                    targetVolume.value = 0;
+                    currentPH.value = 1;
+                    chartData.labels = [];
+                    chartData.data = [];
+                    if (chartInstance) {
+                        chartInstance.data.labels = [];
+                        chartInstance.data.datasets[0].data = [];
+                        chartInstance.update();
+                    }
+                };
+
+                const updateChart = () => {
+                    const ctx = document.getElementById('titrationChart');
+                    if (!ctx) return;
+
+                    if (!chartInstance) {
+                        chartInstance = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: chartData.labels,
+                                datasets: [{
+                                    label: 'pH',
+                                    data: chartData.data,
+                                    borderColor: '#3b82f6',
+                                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                    fill: true,
+                                    tension: 0.4
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    x: { title: { display: true, text: 'Thể tích NaOH (mL)' } },
+                                    y: {
+                                        beginAtZero: true,
+                                        max: 14,
+                                        title: { display: true, text: 'pH' }
+                                    }
+                                },
+                                plugins: {
+                                    annotation: {
+                                        annotations: {
+                                            line1: {
+                                                type: 'line',
+                                                yMin: 7,
+                                                yMax: 7,
+                                                borderColor: 'green',
+                                                borderWidth: 2,
+                                                borderDash: [5, 5],
+                                                label: {
+                                                    content: 'pH = 7 (Trung tính)',
+                                                    enabled: true,
+                                                    position: 'end'
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    } else {
+                        chartInstance.data.labels = chartData.labels;
+                        chartInstance.data.datasets[0].data = chartData.data;
+                        chartInstance.update();
+                    }
+                };
+
+                // Watch for tab change
+                watch(currentTab, (newTab) => {
+                    if (newTab === 'simulation') {
+                        setTimeout(updateChart, 100);
+                    }
+                });
+
+                // Practice - Balancing
+                const balance = reactive({
+                    naoh: null, hcl: null, nacl: null, h2o: null
+                });
+                const balanceMessage = ref('');
+                const balanceSuccess = ref(false);
+
+                const checkBalance = () => {
+                    const { naoh, hcl, nacl, h2o } = balance;
+                    if (naoh == 1 && hcl == 1 && nacl == 1 && h2o == 1) {
+                        balanceMessage.value = 'Chính xác! Xuất sắc!';
+                        balanceSuccess.value = true;
+                    } else if (naoh > 0 && naoh == hcl && hcl == nacl && nacl == h2o) {
+                        balanceMessage.value = 'Đúng tỷ lệ! (Nhưng chưa tối giản)';
+                        balanceSuccess.value = true;
+                    } else {
+                        balanceMessage.value = 'Chưa đúng. Kiểm tra lại số nguyên tử mỗi nguyên tố hai vế.';
+                        balanceSuccess.value = false;
+                    }
+                };
+
+                // Practice - Calculation
+                const calcProblem = reactive({
+                    vHCl: 25,
+                    cNaOH: 0.1,
+                    vNaOH: 20
+                });
+                const userAnswer = ref(null);
+                const calcMessage = ref('');
+                const calcCorrect = ref(false);
+
+                const checkCalculation = () => {
+                    // n(NaOH) = n(HCl) (1:1 ratio)
+                    // C(HCl) = C(NaOH) * V(NaOH) / V(HCl)
+                    const correctAnswer = (calcProblem.cNaOH * calcProblem.vNaOH) / calcProblem.vHCl;
+                    const tolerance = correctAnswer * 0.02; // 2% tolerance
+
+                    if (Math.abs(userAnswer.value - correctAnswer) < tolerance) {
+                        calcMessage.value = `Chính xác! Đáp án: ${correctAnswer.toFixed(4)} M`;
+                        calcCorrect.value = true;
+                    } else {
+                        calcMessage.value = `Chưa đúng. Gợi ý: Dùng công thức n(NaOH) = n(HCl)`;
+                        calcCorrect.value = false;
+                    }
+                };
+
+                // Practice - pH stages
+                const phStages = ref([
+                    {
+                        name: 'Ban đầu: Dung dịch HCl chưa chuẩn độ',
+                        options: [1, 3, 7, 10, 13],
+                        correct: 1,
+                        selected: null
+                    },
+                    {
+                        name: 'Giữa quá trình: Đã thêm một lượng NaOH',
+                        options: [1, 3, 5, 7, 10],
+                        correct: 5,
+                        selected: null
+                    },
+                    {
+                        name: 'Điểm tương đương: NaOH vừa đủ phản ứng với HCl',
+                        options: [3, 5, 7, 9, 11],
+                        correct: 7,
+                        selected: null
+                    },
+                    {
+                        name: 'Sau điểm tương đương: Phenolphtalein chuyển màu hồng',
+                        options: [5, 7, 9, 11, 13],
+                        correct: 9,
+                        selected: null
+                    }
+                ]);
+                const phMessage = ref('');
+                const phCorrect = ref(false);
+
+                const selectPH = (idx, ph) => {
+                    phStages.value[idx].selected = ph;
+                };
+
+                const checkPHStages = () => {
+                    const allCorrect = phStages.value.every(s => s.selected === s.correct);
+                    if (allCorrect) {
+                        phMessage.value = 'Hoàn toàn chính xác! Bạn đã hiểu rõ về sự thay đổi pH.';
+                        phCorrect.value = true;
+                    } else {
+                        phMessage.value = 'Chưa đúng. Hãy xem lại lý thuyết về pH trong chuẩn độ acid-base.';
+                        phCorrect.value = false;
+                    }
+                };
+
+                const resetPH = () => {
+                    phStages.value.forEach(s => s.selected = null);
+                    phMessage.value = '';
+                };
+
+                // Quiz
+                const questions = ref([
+                    {
+                        text: 'Trong phản ứng trung hòa giữa NaOH và HCl, sản phẩm tạo thành là:',
+                        options: ['NaCl và H₂', 'NaCl và H₂O', 'Na₂O và HCl', 'NaClO và H₂'],
+                        correct: 1,
+                        userAnswer: null,
+                        showResult: false,
+                        explanation: 'Phản ứng trung hòa giữa acid và base tạo ra muối (NaCl) và nước (H₂O).'
+                    },
+                    {
+                        text: 'Tỷ lệ mol giữa NaOH và HCl trong phản ứng là:',
+                        options: ['1:1', '1:2', '2:1', '1:3'],
+                        correct: 0,
+                        userAnswer: null,
+                        showResult: false,
+                        explanation: 'NaOH và HCl đều là acid/base mạnh, đơn chức nên tỷ lệ phản ứng là 1:1.'
+                    },
+                    {
+                        text: 'Chỉ thị phenolphtalein có màu gì trong môi trường acid?',
+                        options: [
+                            'Hồng',
+                            'Vàng',
+                            'Không màu',
+                            'Xanh'
+                        ],
+                        correct: 2,
+                        userAnswer: null,
+                        showResult: false,
+                        explanation: 'Phenolphtalein không màu trong môi trường acid (pH < 8.2) và có màu hồng trong môi trường base (pH > 10).'
+                    },
+                    {
+                        text: 'Tại điểm tương đương của phản ứng NaOH và HCl, pH của dung dịch là:',
+                        options: [
+                            'pH < 7',
+                            'pH = 7',
+                            'pH > 7',
+                            'Không xác định được'
+                        ],
+                        correct: 1,
+                        userAnswer: null,
+                        showResult: false,
+                        explanation: 'Vì cả NaOH và HCl đều mạnh, tại điểm tương đương chỉ có muối NaCl và nước, pH = 7 (trung tính).'
+                    },
+                    {
+                        text: 'Khi chuẩn độ HCl bằng NaOH, pH của dung dịch sẽ:',
+                        options: ['Giảm dần', 'Tăng dần', 'Không đổi', 'Tăng rồi giảm'],
+                        correct: 1,
+                        userAnswer: null,
+                        showResult: false,
+                        explanation: 'Khi thêm base NaOH vào acid HCl, nồng độ H⁺ giảm và pH tăng dần.'
+                    }
+                ]);
+
+                const quizSubmitted = ref(false);
+
+                const submitQuiz = () => {
+                    questions.value.forEach(q => q.showResult = true);
+                    quizSubmitted.value = true;
+                };
+
+                const calculateScore = () => {
+                    return questions.value.filter(q => q.userAnswer === q.correct).length;
+                };
+
+                const resetQuiz = () => {
+                    questions.value.forEach(q => {
+                        q.userAnswer = null;
+                        q.showResult = false;
+                    });
+                    quizSubmitted.value = false;
+                };
+
+                return {
+                    currentTab,
+                    tabs,
+                    // Simulation
+                    params,
+                    titrationStarted,
+                    titrationComplete,
+                    dropCount,
+                    volumeUsed,
+                    isDropping,
+                    showDroplet,
+                    calculatedConc,
+                    buretteLevel,
+                    flaskLiquidHeight,
+                    flaskColor,
+                    progress,
+                    experimentLogs,
+                    currentPH,
+                    phColor,
+                    startAutoTitration,
+                    resetTitration,
+                    // Practice
+                    balance,
+                    balanceMessage,
+                    balanceSuccess,
+                    checkBalance,
+                    calcProblem,
+                    userAnswer,
+                    calcMessage,
+                    calcCorrect,
+                    checkCalculation,
+                    phStages,
+                    phMessage,
+                    phCorrect,
+                    selectPH,
+                    checkPHStages,
+                    resetPH,
+                    // Quiz
+                    questions,
+                    quizSubmitted,
+                    submitQuiz,
+                    calculateScore,
+                    resetQuiz
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+
+</html>

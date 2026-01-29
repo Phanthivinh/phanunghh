@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChemLab 10 - Thí nghiệm Ảo Hóa Học</title>
+    <meta name="description" content="Bộ sưu tập thí nghiệm hóa học ảo tương tác dành cho học sinh lớp 10">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --warning: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --dark: #2c3e50;
+            --light: #f5f7fa;
+            --white: #ffffff;
+            --shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background particles */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: float 20s infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 1;
+            }
+
+            100% {
+                transform: translateY(-100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 50px;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .logo {
+            font-size: 4rem;
+            margin-bottom: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            font-size: 1.3rem;
+            opacity: 0.95;
+            font-weight: 300;
+            margin-bottom: 20px;
+        }
+
+        .tagline {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 12px 30px;
+            border-radius: 50px;
+            display: inline-block;
+            font-size: 0.95rem;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* Experiment Grid */
+        .experiments-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .experiment-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            position: relative;
+            animation: fadeInUp 0.6s ease-out backwards;
+        }
+
+        .experiment-card:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+
+        .experiment-card:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .experiment-card:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+
+        .experiment-card:nth-child(4) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .experiment-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card-header {
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-header::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%) translateY(-100%) rotate(45deg);
+            }
+
+            100% {
+                transform: translateX(100%) translateY(100%) rotate(45deg);
+            }
+        }
+
+        .card-header.thermal {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .card-header.acid-base {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .card-header.redox {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .card-header.electrolysis {
+            background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+        }
+
+        .card-icon {
+            font-size: 5rem;
+            filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.3));
+        }
+
+        .card-body {
+            padding: 25px;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge.active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.coming-soon {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .card-description {
+            color: #666;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .card-meta {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .btn-launch {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-launch::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn-launch:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-launch.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-launch.active:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-launch.disabled {
+            background: #e0e0e0;
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            color: white;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            margin-top: 40px;
+        }
+
+        footer p {
+            margin: 5px 0;
+            opacity: 0.9;
+        }
+
+        .footer-links {
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .footer-links a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .footer-links a:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            .subtitle {
+                font-size: 1rem;
+            }
+
+            .experiments-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .logo {
+                font-size: 3rem;
+            }
+        }
+
+        /* Loading indicator */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Notification toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: white;
+            padding: 20px 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            display: none;
+            align-items: center;
+            gap: 15px;
+            z-index: 1000;
+            animation: slideInRight 0.4s ease-out;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.show {
+            display: flex;
+        }
+
+        .toast-icon {
+            font-size: 1.5rem;
+        }
+
+        .toast-message {
+            font-weight: 500;
+            color: var(--dark);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Background Animation -->
+    <div class="bg-animation" id="particles"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="logo">🧪</div>
+            <h1>ChemLab 10</h1>
+            <p class="subtitle">Thí nghiệm Hóa Học Ảo Tương Tác</p>
+            <span class="tagline">✨ Học tập an toàn - Trải nghiệm thực tế</span>
+        </header>
+
+        <!-- Experiments Grid -->
+        <div class="experiments-grid">
+
+            <!-- Card 1: Thermal Reactions -->
+            <div class="experiment-card" onclick="openExperiment('thermal-reactions.html')">
+                <div class="card-header thermal">
+                    <div class="card-icon">🔥❄️</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">
+                        Phản Ứng Thu/Tỏa Nhiệt
+                        <span class="status-badge active">Sẵn sàng</span>
+                    </h3>
+                    <p class="card-description">
+                        Khám phá sự thay đổi năng lượng trong phản ứng hóa học. Thí nghiệm HCl + MgO (tỏa nhiệt) và Giấm
+                        + Soda (thu nhiệt).
+                    </p>
+                    <div class="card-meta">
+                        <span class="meta-item">⏱️ ~5 phút</span>
+                        <span class="meta-item">📊 Độ khó: ⭐⭐</span>
+                        <span class="meta-item">🎯 Lớp 10</span>
+                    </div>
+                    <button class="btn-launch active">
+                        🚀 Bắt đầu thí nghiệm
+                    </button>
+                </div>
+            </div>
+
+            <!-- Card 2: Acid-Base Titration -->
+            <div class="experiment-card" onclick="openExperiment('acid-base-titration.html')">
+                <div class="card-header acid-base">
+                    <div class="card-icon">🧪💧</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">
+                        Chuẩn Độ Acid-Base
+                        <span class="status-badge active">Sẵn sàng</span>
+                    </h3>
+                    <p class="card-description">
+                        Thực hành kỹ thuật chuẩn độ, xác định nồng độ dung dịch HCl bằng NaOH với chỉ thị
+                        phenolphtalein.
+                    </p>
+                    <div class="card-meta">
+                        <span class="meta-item">⏱️ ~8 phút</span>
+                        <span class="meta-item">📊 Độ khó: ⭐⭐⭐</span>
+                        <span class="meta-item">🎯 Lớp 10</span>
+                    </div>
+                    <button class="btn-launch active">
+                        🚀 Bắt đầu thí nghiệm
+                    </button>
+                </div>
+            </div>
+
+            <!-- Card 3: Redox Reactions (Coming Soon) -->
+            <div class="experiment-card">
+                <div class="card-header redox">
+                    <div class="card-icon">⚡🔬</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">
+                        Phản Ứng Oxi Hóa - Khử
+                        <span class="status-badge coming-soon">Sắp ra mắt</span>
+                    </h3>
+                    <p class="card-description">
+                        Quan sát quá trình chuyển electron trong phản ứng oxi hóa khử. Thí nghiệm Cu + AgNO₃ và Zn +
+                        CuSO₄.
+                    </p>
+                    <div class="card-meta">
+                        <span class="meta-item">⏱️ ~7 phút</span>
+                        <span class="meta-item">📊 Độ khó: ⭐⭐⭐</span>
+                        <span class="meta-item">🎯 Lớp 10</span>
+                    </div>
+                    <button class="btn-launch disabled" disabled>
+                        🔒 Đang phát triển
+                    </button>
+                </div>
+            </div>
+
+            <!-- Card 4: Electrolysis (Coming Soon) -->
+            <div class="experiment-card">
+                <div class="card-header electrolysis">
+                    <div class="card-icon">⚡💡</div>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">
+                        Điện Phân Dung Dịch
+                        <span class="status-badge coming-soon">Sắp ra mắt</span>
+                    </h3>
+                    <p class="card-description">
+                        Tìm hiểu quá trình điện phân nước và dung dịch muối. Quan sát sự tạo thành khí tại các điện cực.
+                    </p>
+                    <div class="card-meta">
+                        <span class="meta-item">⏱️ ~10 phút</span>
+                        <span class="meta-item">📊 Độ khó: ⭐⭐⭐⭐</span>
+                        <span class="meta-item">🎯 Lớp 10-11</span>
+                    </div>
+                    <button class="btn-launch disabled" disabled>
+                        🔒 Đang phát triển
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p><strong>ChemLab 10</strong> - Nền tảng thí nghiệm hóa học ảo</p>
+            <p>Phát triển bởi đội ngũ giáo viên Hóa học nhiệt huyết ❤️</p>
+            <div class="footer-links">
+                <a href="HUONG_DAN_SU_DUNG.md" target="_blank">📖 Hướng dẫn</a>
+                <a href="mailto:phanvinhlt2@gmail.com">📧 Liên hệ</a>
+                <a href="#" onclick="showAbout(); return false;">ℹ️ Giới thiệu</a>
+            </div>
+            <p style="margin-top: 20px; font-size: 0.85rem; opacity: 0.8;">
+                © 2026 ChemLab 10. All rights reserved.
+            </p>
+        </footer>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <span class="toast-icon">✅</span>
+        <span class="toast-message" id="toast-message">Đang mở thí nghiệm...</span>
+    </div>
+
+    <script>
+        // Generate animated background particles
+        function createParticles() {
+            const container = document.getElementById('particles');
+            const particleCount = 30;
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+
+                const size = Math.random() * 5 + 2;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particle.style.animationDuration = (Math.random() * 10 + 15) + 's';
+
+                container.appendChild(particle);
+            }
+        }
+
+        // Open experiment
+        function openExperiment(filename) {
+            showToast(`Đang mở thí nghiệm...`);
+
+            setTimeout(() => {
+                window.location.href = filename;
+            }, 500);
+        }
+
+        // Show toast notification
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+
+            toastMessage.textContent = message;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Show about dialog
+        function showAbout() {
+            alert(`🧪 ChemLab 10 - Thí nghiệm Hóa Học Ảo
+
+Phiên bản: 1.0.0
+Ngày phát hành: 28/01/2026
+
+Tính năng:
+✅ Mô phỏng thí nghiệm tương tác
+✅ Giao diện trực quan, dễ sử dụng
+✅ Dữ liệu thời gian thực
+✅ Bài tập củng cố kiến thức
+
+Liên hệ: phanvinhlt2@gmail.com
+
+Cảm ơn bạn đã sử dụng ChemLab 10! 🙏`);
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            createParticles();
+
+            // Preload experiments
+            const experiments = ['thermal-reactions.html', 'acid-base-titration.html'];
+            experiments.forEach(exp => {
+                const link = document.createElement('link');
+                link.rel = 'prefetch';
+                link.href = exp;
+                document.head.appendChild(link);
+            });
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === '1') {
+                    e.preventDefault();
+                    openExperiment('thermal-reactions.html');
+                } else if (e.key === '2') {
+                    e.preventDefault();
+                    openExperiment('acid-base-titration.html');
+                }
+            }
+        });
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thí Nghiệm Ảo: Chuẩn Độ Oxi Hóa Khử</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        /* Burette styling */
+        .burette {
+            width: 60px;
+            height: 350px;
+            background: linear-gradient(to bottom, transparent 0%, rgba(255, 255, 255, 0.3) 100%);
+            border: 3px solid #333;
+            border-radius: 8px 8px 15px 15px;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .burette-liquid {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, #8b008b 0%, #4a0048 100%);
+            border-radius: 0 0 12px 12px;
+            transition: height 0.3s ease;
+        }
+
+        .burette-tip {
+            width: 15px;
+            height: 30px;
+            background: #333;
+            position: absolute;
+            bottom: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 0 0 8px 8px;
+        }
+
+        /* Flask styling */
+        .erlenmeyer-flask {
+            width: 200px;
+            height: 250px;
+            position: relative;
+        }
+
+        .flask-body {
+            width: 100%;
+            height: 180px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.1) 100%);
+            border: 3px solid #333;
+            clip-path: polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .flask-neck {
+            width: 50%;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 3px solid #333;
+            border-bottom: none;
+            margin: 0 auto;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .flask-liquid {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            transition: all 0.5s ease;
+            clip-path: polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%);
+        }
+
+        .droplet {
+            width: 8px;
+            height: 12px;
+            background: #8b008b;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            position: absolute;
+            opacity: 0;
+            animation: drop 1s ease-in;
+        }
+
+        @keyframes drop {
+            0% {
+                top: -30px;
+                opacity: 1;
+            }
+
+            100% {
+                top: 100px;
+                opacity: 0;
+            }
+        }
+
+        .fade-enter-active,
+        .fade-leave-active {
+            transition: opacity 0.3s ease;
+        }
+
+        .fade-enter-from,
+        .fade-leave-to {
+            opacity: 0;
+        }
+
+        .scale-up {
+            animation: scaleUp 0.3s ease;
+        }
+
+        @keyframes scaleUp {
+            0% {
+                transform: scale(0.95);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body class="text-slate-800">
+
+    <div id="app" class="min-h-screen flex flex-col">
+
+        <!-- Navigation -->
+        <nav class="bg-white shadow-md sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16">
+                    <div class="flex items-center">
+                        <span class="text-2xl font-extrabold text-purple-600 mr-2">MnO₄⁻</span>
+                        <span class="font-bold text-xl">Hóa Học 10: Chuẩn Độ Oxi Hóa Khử</span>
+                    </div>
+                    <div class="hidden md:flex space-x-4 items-center">
+                        <button v-for="tab in tabs" :key="tab.id" @click="currentTab = tab.id"
+                            :class="['px-3 py-2 rounded-md text-sm font-medium transition-colors', 
+                                 currentTab === tab.id ? 'bg-purple-100 text-purple-700' : 'text-slate-600 hover:bg-slate-100']">
+                            {{ tab.name }}
+                        </button>
+                    </div>
+                    <div class="md:hidden flex items-center">
+                        <select v-model="currentTab"
+                            class="form-select block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm rounded-md">
+                            <option v-for="tab in tabs" :value="tab.id">{{ tab.name }}</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+            <!-- Tab 1: Theory -->
+            <transition name="fade" mode="out-in">
+                <div v-if="currentTab === 'theory'" class="space-y-8">
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10 border-l-8 border-purple-500">
+                        <h2 class="text-3xl font-bold mb-4 text-purple-800">1. Chuẩn Độ Oxi Hóa Khử</h2>
+                        <p class="text-lg mb-4">
+                            Chuẩn độ oxi hóa khử là phương pháp xác định nồng độ của một chất dựa trên phản ứng oxi hóa
+                            khử.
+                            Trong thí nghiệm này, ta dùng dung dịch KMnO₄ (màu tím) làm chất chuẩn độ để xác định nồng
+                            độ FeSO₄ trong môi trường axit H₂SO₄.
+                        </p>
+
+                        <div class="grid md:grid-cols-2 gap-6 my-6">
+                            <div class="bg-purple-50 p-4 rounded-xl border border-purple-200">
+                                <h4 class="font-bold text-purple-800 mb-2">Chất chuẩn độ</h4>
+                                <p class="text-sm"><strong>KMnO₄</strong> - Kali pemanganat</p>
+                                <p class="text-sm">Màu: <span class="text-purple-600 font-bold">Tím đậm</span></p>
+                                <p class="text-sm">Vai trò: Chất oxi hóa (nhận electron)</p>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-xl border border-green-200">
+                                <h4 class="font-bold text-green-800 mb-2">Chất cần xác định</h4>
+                                <p class="text-sm"><strong>FeSO₄</strong> - Sắt(II) sunfat</p>
+                                <p class="text-sm">Màu: <span class="text-green-600 font-bold">Xanh nhạt</span></p>
+                                <p class="text-sm">Vai trò: Chất khử (nhường electron)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10">
+                        <h3 class="text-2xl font-bold mb-4 text-slate-800">2. Phương Trình Ion Rút Gọn</h3>
+                        <div class="bg-slate-50 p-6 rounded-xl text-center my-4 border border-slate-200">
+                            <p class="text-xl md:text-3xl font-mono font-bold text-slate-800">
+                                MnO₄⁻ + 5Fe²⁺ + 8H⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O
+                            </p>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-6 mt-6">
+                            <div class="bg-white rounded-xl shadow p-6 border-l-4 border-purple-500">
+                                <h4 class="text-lg font-bold mb-3 text-purple-600">Quá trình Khử</h4>
+                                <p class="mb-2 text-sm">MnO₄⁻ nhận electron:</p>
+                                <div
+                                    class="bg-purple-50 p-3 rounded-lg font-mono text-sm text-center border border-purple-100">
+                                    MnO₄⁻ + 8H⁺ + 5e⁻ → Mn²⁺ + 4H₂O
+                                </div>
+                                <p class="mt-3 text-sm text-slate-600">
+                                    <strong>Màu:</strong> Tím → Không màu<br>
+                                    <strong>Số oxi hóa Mn:</strong> +7 → +2
+                                </p>
+                            </div>
+
+                            <div class="bg-white rounded-xl shadow p-6 border-l-4 border-green-500">
+                                <h4 class="text-lg font-bold mb-3 text-green-600">Quá trình Oxi hóa</h4>
+                                <p class="mb-2 text-sm">Fe²⁺ mất electron:</p>
+                                <div
+                                    class="bg-green-50 p-3 rounded-lg font-mono text-sm text-center border border-green-100">
+                                    Fe²⁺ → Fe³⁺ + e⁻
+                                </div>
+                                <p class="mt-3 text-sm text-slate-600">
+                                    <strong>Màu:</strong> Xanh nhạt → Vàng nâu<br>
+                                    <strong>Số oxi hóa Fe:</strong> +2 → +3
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10">
+                        <h3 class="text-2xl font-bold mb-4 text-slate-800">3. Điểm Tương Đương</h3>
+                        <p class="mb-4">
+                            Khi chuẩn độ đạt <strong>điểm tương đương</strong>, lượng KMnO₄ vừa đủ để phản ứng hết với
+                            Fe²⁺.
+                            Một giọt KMnO₄ dư sẽ làm dung dịch chuyển sang màu <span
+                                class="text-pink-500 font-bold">hồng nhạt bền vững</span>.
+                        </p>
+                        <div
+                            class="bg-gradient-to-r from-green-100 via-yellow-100 to-pink-100 p-6 rounded-xl text-center">
+                            <p class="font-bold text-lg">Hiện tượng nhận biết:</p>
+                            <p class="text-2xl mt-2">🟢 Xanh → 🟡 Vàng nâu → 🌸 Hồng nhạt (điểm kết thúc)</p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center mt-8">
+                        <button @click="currentTab = 'simulation'"
+                            class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transform transition hover:scale-105">
+                            Bắt đầu Chuẩn Độ &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Simulation -->
+                <div v-else-if="currentTab === 'simulation'" class="space-y-6">
+                    <div class="grid lg:grid-cols-3 gap-8">
+                        <!-- Control Panel -->
+                        <div class="lg:col-span-1 bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-2xl font-bold mb-6 text-slate-800">Thông số thí nghiệm</h2>
+
+                            <!-- FeSO4 Volume -->
+                            <div class="mb-6">
+                                <label class="flex justify-between font-bold text-green-600 mb-2">
+                                    <span>Thể tích FeSO₄</span>
+                                    <span>{{ params.feso4Volume }} mL</span>
+                                </label>
+                                <input type="range" v-model.number="params.feso4Volume" min="10" max="50" step="5"
+                                    class="w-full">
+                                <p class="text-xs text-slate-500 mt-1">Thể tích dung dịch cần chuẩn độ</p>
+                            </div>
+
+                            <!-- KMnO4 Concentration -->
+                            <div class="mb-6">
+                                <label class="flex justify-between font-bold text-purple-600 mb-2">
+                                    <span>Nồng độ KMnO₄</span>
+                                    <span>{{ params.kmno4Conc }} M</span>
+                                </label>
+                                <input type="range" v-model.number="params.kmno4Conc" min="0.01" max="0.1" step="0.01"
+                                    class="w-full">
+                                <p class="text-xs text-slate-500 mt-1">Nồng độ dung dịch chuẩn</p>
+                            </div>
+
+                            <!-- H2SO4 indicator -->
+                            <div class="mb-6 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-yellow-800">Môi trường H₂SO₄</span>
+                                    <span class="text-2xl">⚗️</span>
+                                </div>
+                                <p class="text-xs text-yellow-700 mt-2">Đã thêm dư axit để tạo môi trường cần thiết</p>
+                            </div>
+
+                            <div class="border-t pt-6 space-y-3">
+                                <button v-if="!titrationStarted" @click="startTitration"
+                                    class="w-full py-3 rounded-xl font-bold text-white bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 shadow-md transition transform hover:-translate-y-1">
+                                    Bắt đầu Chuẩn độ
+                                </button>
+                                <button v-else-if="!titrationComplete" @click="addDrop" :disabled="isDropping"
+                                    class="w-full py-3 rounded-xl font-bold text-white shadow-md transition"
+                                    :class="isDropping ? 'bg-slate-400 cursor-not-allowed' : 'bg-purple-600 hover:bg-purple-700'">
+                                    Thêm 1 giọt KMnO₄
+                                </button>
+                                <button @click="resetTitration"
+                                    class="w-full py-2 rounded-xl font-bold text-slate-600 border border-slate-300 hover:bg-slate-50">
+                                    Làm lại
+                                </button>
+                            </div>
+
+                            <!-- Results -->
+                            <div v-if="titrationComplete"
+                                class="mt-6 p-4 bg-green-50 rounded-xl border-2 border-green-500 scale-up">
+                                <h3 class="font-bold text-green-800 mb-2">✓ Kết quả</h3>
+                                <p class="text-sm"><strong>Thể tích KMnO₄:</strong> {{ volumeUsed.toFixed(2) }} mL</p>
+                                <p class="text-sm"><strong>Nồng độ FeSO₄:</strong> {{ calculatedConc.toFixed(4) }} M</p>
+                                <p class="text-xs text-green-700 mt-2 italic">Đã đạt điểm tương đương!</p>
+                            </div>
+                        </div>
+
+                        <!-- Visual Simulation -->
+                        <div class="lg:col-span-2 bg-white rounded-2xl shadow-lg p-6">
+                            <h3 class="text-xl font-bold mb-6 text-slate-800 text-center">Mô phỏng chuẩn độ</h3>
+
+                            <div class="flex justify-center items-start gap-12 min-h-[400px]">
+                                <!-- Burette -->
+                                <div class="flex flex-col items-center">
+                                    <div class="text-sm font-bold mb-2 text-purple-600">Bюrette KMnO₄</div>
+                                    <div class="burette relative">
+                                        <div class="burette-liquid" :style="{ height: buretteLevel + '%' }"></div>
+                                        <div class="burette-tip"></div>
+                                        <!-- Scale marks -->
+                                        <div class="absolute top-2 right-full mr-2 text-xs">0</div>
+                                        <div class="absolute top-1/2 right-full mr-2 text-xs">25</div>
+                                        <div class="absolute bottom-2 right-full mr-2 text-xs">50</div>
+
+                                        <!-- Droplet animation -->
+                                        <div v-if="showDroplet" class="droplet"
+                                            style="left: 50%; transform: translateX(-50%);"></div>
+                                    </div>
+                                    <div class="text-xs mt-2 font-mono">{{ volumeUsed.toFixed(1) }} mL</div>
+                                </div>
+
+                                <!-- Erlenmeyer Flask -->
+                                <div class="flex flex-col items-center">
+                                    <div class="text-sm font-bold mb-2 text-green-600">Bình tam giác</div>
+                                    <div class="erlenmeyer-flask">
+                                        <div class="flask-neck"></div>
+                                        <div class="flask-body">
+                                            <div class="flask-liquid" :style="{ 
+                                                 height: flaskLiquidHeight + '%',
+                                                 background: flaskColor
+                                             }">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="text-xs mt-2">
+                                        <span v-if="!titrationStarted">FeSO₄ + H₂SO₄</span>
+                                        <span v-else-if="!titrationComplete" class="text-yellow-600 font-bold">Đang
+                                            chuẩn độ...</span>
+                                        <span v-else class="text-pink-500 font-bold">Điểm kết thúc!</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Progress info -->
+                            <div class="mt-8 text-center">
+                                <div class="inline-block bg-slate-100 px-6 py-3 rounded-full">
+                                    <span class="text-sm font-medium">Số giọt đã thêm: <strong
+                                            class="text-purple-600">{{ dropCount }}</strong></span>
+                                    <span class="mx-3">|</span>
+                                    <span class="text-sm font-medium">Tiến độ: <strong class="text-purple-600">{{
+                                            progress.toFixed(1) }}%</strong></span>
+                                </div>
+                            </div>
+
+                            <!-- Chart -->
+                            <div class="mt-8 bg-slate-50 p-4 rounded-xl h-64">
+                                <canvas id="titrationChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Experiment Log -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <h3 class="text-lg font-bold mb-4">Nhật ký chuẩn độ</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Lần
+                                        </th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-green-600 uppercase">V
+                                            FeSO₄ (mL)</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-purple-600 uppercase">C
+                                            KMnO₄ (M)</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-purple-600 uppercase">V
+                                            KMnO₄ (mL)</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-orange-600 uppercase">C
+                                            FeSO₄ (M)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr v-for="(log, index) in experimentLogs" :key="index" class="hover:bg-slate-50">
+                                        <td class="px-6 py-4 text-sm text-gray-500">#{{ index + 1 }}</td>
+                                        <td class="px-6 py-4 text-sm font-medium">{{ log.vFeSO4 }}</td>
+                                        <td class="px-6 py-4 text-sm font-medium">{{ log.cKMnO4 }}</td>
+                                        <td class="px-6 py-4 text-sm font-medium">{{ log.vKMnO4 }}</td>
+                                        <td class="px-6 py-4 text-sm font-bold text-orange-600">{{ log.cFeSO4 }}</td>
+                                    </tr>
+                                    <tr v-if="experimentLogs.length === 0">
+                                        <td colspan="5" class="px-6 py-4 text-center text-sm text-gray-400 italic">Chưa
+                                            có dữ liệu</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Practice -->
+                <div v-else-if="currentTab === 'practice'" class="space-y-8">
+
+                    <!-- Balancing Exercise -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10">
+                        <h3 class="text-xl font-bold mb-6 text-slate-800">Cân bằng phương trình ion</h3>
+                        <p class="mb-4 text-slate-600">Điền hệ số thích hợp vào phương trình:</p>
+
+                        <div
+                            class="flex flex-wrap items-center justify-center gap-2 md:gap-3 text-base md:text-xl font-mono bg-slate-50 p-6 rounded-xl border border-slate-200">
+                            <input type="number" v-model="balance.mno4"
+                                class="w-12 p-1 text-center border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 outline-none">
+                            MnO₄⁻
+                            <span>+</span>
+                            <input type="number" v-model="balance.fe2"
+                                class="w-12 p-1 text-center border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 outline-none">
+                            Fe²⁺
+                            <span>+</span>
+                            <input type="number" v-model="balance.h"
+                                class="w-12 p-1 text-center border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 outline-none">
+                            H⁺
+                            <span>→</span>
+                            <input type="number" v-model="balance.mn2"
+                                class="w-12 p-1 text-center border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 outline-none">
+                            Mn²⁺
+                            <span>+</span>
+                            <input type="number" v-model="balance.fe3"
+                                class="w-12 p-1 text-center border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 outline-none">
+                            Fe³⁺
+                            <span>+</span>
+                            <input type="number" v-model="balance.h2o"
+                                class="w-12 p-1 text-center border border-gray-300 rounded focus:ring-2 focus:ring-purple-500 outline-none">
+                            H₂O
+                        </div>
+
+                        <div class="mt-6 text-center">
+                            <button @click="checkBalance"
+                                class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded-lg shadow transition">
+                                Kiểm tra kết quả
+                            </button>
+                            <p v-if="balanceMessage"
+                                :class="['mt-3 font-bold', balanceSuccess ? 'text-green-600' : 'text-red-500']">
+                                {{ balanceMessage }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Calculation Exercise -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10">
+                        <h3 class="text-xl font-bold mb-4 text-slate-800">Bài tập tính toán</h3>
+                        <div class="bg-blue-50 p-6 rounded-xl border-l-4 border-blue-500 mb-6">
+                            <p class="font-medium mb-2">Đề bài:</p>
+                            <p>Chuẩn độ {{ calcProblem.vFe }} mL dung dịch FeSO₄ bằng dung dịch KMnO₄ {{
+                                calcProblem.cKMnO4 }} M trong môi trường H₂SO₄.
+                                Hết {{ calcProblem.vKMnO4 }} mL KMnO₄. Tính nồng độ mol/L của FeSO₄.</p>
+                        </div>
+
+                        <div class="flex items-center justify-center gap-4">
+                            <label class="font-bold">Nồng độ FeSO₄:</label>
+                            <input type="number" v-model="userAnswer" step="0.0001"
+                                class="w-32 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none"
+                                placeholder="0.0000">
+                            <span class="font-bold">M</span>
+                        </div>
+
+                        <div class="mt-6 text-center">
+                            <button @click="checkCalculation"
+                                class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg shadow transition">
+                                Kiểm tra đáp án
+                            </button>
+                            <p v-if="calcMessage"
+                                :class="['mt-3 font-bold', calcCorrect ? 'text-green-600' : 'text-orange-600']">
+                                {{ calcMessage }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Color Recognition -->
+                    <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10">
+                        <h3 class="text-xl font-bold mb-6 text-slate-800">Nhận biết màu sắc</h3>
+                        <p class="mb-6 text-slate-600">Sắp xếp theo đúng thứ tự màu xuất hiện trong quá trình chuẩn độ:
+                        </p>
+
+                        <div class="grid md:grid-cols-3 gap-4 mb-6">
+                            <div v-for="(color, idx) in colorSequence" :key="idx"
+                                class="p-4 rounded-xl border-2 text-center cursor-pointer transition"
+                                :class="color.selected ? 'border-purple-500 bg-purple-50' : 'border-gray-300 hover:border-gray-400'"
+                                @click="selectColorOrder(idx)">
+                                <div class="w-full h-20 rounded-lg mb-2" :style="{ background: color.hex }"></div>
+                                <p class="font-medium">{{ color.name }}</p>
+                                <p v-if="color.order" class="text-sm text-purple-600 font-bold mt-1">Thứ tự: {{
+                                    color.order }}</p>
+                            </div>
+                        </div>
+
+                        <div class="text-center">
+                            <button @click="checkColorSequence"
+                                class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded-lg shadow transition">
+                                Kiểm tra thứ tự
+                            </button>
+                            <button @click="resetColors" class="ml-3 text-slate-500 underline hover:text-purple-600">Làm
+                                lại</button>
+                            <p v-if="colorMessage"
+                                :class="['mt-3 font-bold', colorCorrect ? 'text-green-600' : 'text-red-500']">
+                                {{ colorMessage }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Quiz -->
+                <div v-else-if="currentTab === 'quiz'" class="max-w-3xl mx-auto space-y-6">
+                    <div class="bg-white rounded-2xl shadow-lg p-8">
+                        <h2 class="text-2xl font-bold mb-6 text-slate-800 border-b pb-4">Kiểm tra kiến thức</h2>
+
+                        <div v-for="(q, idx) in questions" :key="idx" class="mb-8">
+                            <p class="font-bold text-lg mb-3">
+                                <span class="text-purple-600">Câu {{ idx + 1 }}:</span> {{ q.text }}
+                            </p>
+                            <div class="space-y-2">
+                                <label v-for="(opt, oIdx) in q.options" :key="oIdx"
+                                    class="flex items-center p-3 rounded-lg border cursor-pointer transition-colors"
+                                    :class="[
+                                    q.userAnswer === oIdx 
+                                        ? (q.showResult 
+                                            ? (oIdx === q.correct ? 'bg-green-100 border-green-500' : 'bg-red-100 border-red-500')
+                                            : 'bg-purple-50 border-purple-500')
+                                        : (q.showResult && oIdx === q.correct ? 'bg-green-100 border-green-500' : 'hover:bg-gray-50 border-gray-200')
+                                ]">
+                                    <input type="radio" :name="'q'+idx" :value="oIdx" v-model="q.userAnswer"
+                                        :disabled="q.showResult" class="h-4 w-4 text-purple-600">
+                                    <span class="ml-3 text-slate-700" v-html="opt"></span>
+                                    <span v-if="q.showResult && oIdx === q.correct"
+                                        class="ml-auto text-green-600 font-bold">✓</span>
+                                    <span v-if="q.showResult && q.userAnswer === oIdx && oIdx !== q.correct"
+                                        class="ml-auto text-red-600 font-bold">✗</span>
+                                </label>
+                            </div>
+                            <div v-if="q.showResult"
+                                class="mt-2 p-3 bg-yellow-50 text-sm text-yellow-800 rounded border border-yellow-200">
+                                <strong>Giải thích:</strong> {{ q.explanation }}
+                            </div>
+                        </div>
+
+                        <div class="text-center pt-4">
+                            <button v-if="!quizSubmitted" @click="submitQuiz"
+                                class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-10 rounded-full shadow-lg transform transition hover:-translate-y-1">
+                                Nộp bài
+                            </button>
+                            <div v-else class="text-center">
+                                <p class="text-2xl font-bold text-slate-800 mb-2">
+                                    Điểm số: <span class="text-purple-600">{{ calculateScore() }}/{{ questions.length
+                                        }}</span>
+                                </p>
+                                <button @click="resetQuiz" class="text-slate-500 underline hover:text-purple-600">Làm
+                                    lại</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+
+        </main>
+
+        <footer class="bg-white border-t mt-12 py-6">
+            <div class="max-w-7xl mx-auto px-4 text-center text-slate-500 text-sm">
+                <p>© 2023 Thí nghiệm Hóa học ảo lớp 10. Interactive Chemistry Learning.</p>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, computed, watch } = Vue;
+
+        createApp({
+            setup() {
+                const currentTab = ref('theory');
+                const tabs = [
+                    { id: 'theory', name: 'Lý Thuyết' },
+                    { id: 'simulation', name: 'Chuẩn Độ' },
+                    { id: 'practice', name: 'Thực Hành' },
+                    { id: 'quiz', name: 'Trắc Nghiệm' }
+                ];
+
+                // Simulation parameters
+                const params = reactive({
+                    feso4Volume: 25, // mL
+                    kmno4Conc: 0.02  // M
+                });
+
+                const titrationStarted = ref(false);
+                const titrationComplete = ref(false);
+                const dropCount = ref(0);
+                const volumeUsed = ref(0);
+                const isDropping = ref(false);
+                const showDroplet = ref(false);
+                const experimentLogs = ref([]);
+
+                // Calculated concentration
+                const calculatedConc = computed(() => {
+                    // n(KMnO4) = C * V; n(FeSO4) = 5 * n(KMnO4)
+                    // C(FeSO4) = n(FeSO4) / V(FeSO4)
+                    const nKMnO4 = params.kmno4Conc * (volumeUsed.value / 1000); // mol
+                    const nFeSO4 = 5 * nKMnO4;
+                    const cFeSO4 = nFeSO4 / (params.feso4Volume / 1000);
+                    return cFeSO4;
+                });
+
+                // Target volume for equivalence point (random simulation)
+                const targetVolume = ref(0);
+
+                const progress = computed(() => {
+                    if (targetVolume.value === 0) return 0;
+                    return Math.min((volumeUsed.value / targetVolume.value) * 100, 100);
+                });
+
+                const buretteLevel = computed(() => {
+                    return 100 - (volumeUsed.value / 50) * 100; // Assuming 50mL burette
+                });
+
+                const flaskLiquidHeight = computed(() => {
+                    return 30 + (volumeUsed.value / targetVolume.value) * 20; // Visual effect
+                });
+
+                const flaskColor = computed(() => {
+                    if (!titrationStarted.value) {
+                        return 'linear-gradient(180deg, #d1fae5 0%, #a7f3d0 100%)'; // Light green
+                    }
+
+                    const ratio = volumeUsed.value / targetVolume.value;
+
+                    if (ratio < 0.9) {
+                        // Green to yellow
+                        return 'linear-gradient(180deg, #fef08a 0%, #fde047 100%)';
+                    } else if (ratio < 1.0) {
+                        // Yellow to light pink
+                        return 'linear-gradient(180deg, #fef08a 0%, #fbbf24 100%)';
+                    } else {
+                        // Pink (endpoint)
+                        return 'linear-gradient(180deg, #fecdd3 0%, #fda4af 100%)';
+                    }
+                });
+
+                let chartInstance = null;
+                const chartData = reactive({ labels: [], data: [] });
+
+                const startTitration = () => {
+                    titrationStarted.value = true;
+                    // Calculate target volume based on a random FeSO4 concentration (0.01-0.05 M)
+                    const randomCFeSO4 = 0.01 + Math.random() * 0.04;
+                    targetVolume.value = (randomCFeSO4 * params.feso4Volume) / (5 * params.kmno4Conc);
+
+                    chartData.labels = [0];
+                    chartData.data = [0];
+                    updateChart();
+                };
+
+                const addDrop = () => {
+                    console.log('addDrop called - titrationComplete:', titrationComplete.value, 'isDropping:', isDropping.value);
+
+                    if (titrationComplete.value || isDropping.value) {
+                        console.log('addDrop blocked - titrationComplete or isDropping is true');
+                        return;
+                    }
+
+                    console.log('Adding drop...');
+                    isDropping.value = true;
+                    showDroplet.value = true;
+
+                    setTimeout(() => {
+                        showDroplet.value = false;
+                        dropCount.value++;
+                        volumeUsed.value += 0.1; // Each drop = 0.1 mL
+
+                        console.log('Drop added - Count:', dropCount.value, 'Volume:', volumeUsed.value);
+
+                        chartData.labels.push(volumeUsed.value);
+                        chartData.data.push(calculatedConc.value);
+                        updateChart();
+
+                        // Check if reached endpoint (with small tolerance)
+                        if (volumeUsed.value >= targetVolume.value * 0.98) {
+                            console.log('Titration complete!');
+                            titrationComplete.value = true;
+                            experimentLogs.value.unshift({
+                                vFeSO4: params.feso4Volume,
+                                cKMnO4: params.kmno4Conc,
+                                vKMnO4: volumeUsed.value.toFixed(2),
+                                cFeSO4: calculatedConc.value.toFixed(4)
+                            });
+                        }
+
+                        isDropping.value = false;
+                        console.log('Drop animation complete - isDropping set to false');
+                    }, 1000);
+                };
+
+                const resetTitration = () => {
+                    titrationStarted.value = false;
+                    titrationComplete.value = false;
+                    dropCount.value = 0;
+                    volumeUsed.value = 0;
+                    targetVolume.value = 0;
+                    chartData.labels = [];
+                    chartData.data = [];
+                    if (chartInstance) {
+                        chartInstance.data.labels = [];
+                        chartInstance.data.datasets[0].data = [];
+                        chartInstance.update();
+                    }
+                };
+
+                const updateChart = () => {
+                    const ctx = document.getElementById('titrationChart');
+                    if (!ctx) return;
+
+                    if (!chartInstance) {
+                        chartInstance = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: chartData.labels,
+                                datasets: [{
+                                    label: 'Nồng độ FeSO₄ tính được (M)',
+                                    data: chartData.data,
+                                    borderColor: '#9333ea',
+                                    backgroundColor: 'rgba(147, 51, 234, 0.1)',
+                                    fill: true,
+                                    tension: 0.4
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    x: { title: { display: true, text: 'Thể tích KMnO₄ (mL)' } },
+                                    y: { beginAtZero: true, title: { display: true, text: 'Nồng độ (M)' } }
+                                }
+                            }
+                        });
+                    } else {
+                        chartInstance.data.labels = chartData.labels;
+                        chartInstance.data.datasets[0].data = chartData.data;
+                        chartInstance.update();
+                    }
+                };
+
+                // Watch for tab change
+                watch(currentTab, (newTab) => {
+                    if (newTab === 'simulation') {
+                        setTimeout(updateChart, 100);
+                    }
+                });
+
+                // Practice - Balancing
+                const balance = reactive({
+                    mno4: null, fe2: null, h: null,
+                    mn2: null, fe3: null, h2o: null
+                });
+                const balanceMessage = ref('');
+                const balanceSuccess = ref(false);
+
+                const checkBalance = () => {
+                    const { mno4, fe2, h, mn2, fe3, h2o } = balance;
+                    if (mno4 == 1 && fe2 == 5 && h == 8 && mn2 == 1 && fe3 == 5 && h2o == 4) {
+                        balanceMessage.value = 'Chính xác! Xuất sắc!';
+                        balanceSuccess.value = true;
+                    } else if (mno4 > 0 && mno4 == mn2 && fe2 == fe3 &&
+                        mno4 / 1 == fe2 / 5 && mno4 / 1 == h / 8 && mno4 / 1 == h2o / 4) {
+                        balanceMessage.value = 'Đúng tỷ lệ! (Nhưng chưa tối giản)';
+                        balanceSuccess.value = true;
+                    } else {
+                        balanceMessage.value = 'Chưa đúng. Kiểm tra lại số electron trao đổi và nguyên tử mỗi nguyên tố.';
+                        balanceSuccess.value = false;
+                    }
+                };
+
+                // Practice - Calculation
+                const calcProblem = reactive({
+                    vFe: 20,
+                    cKMnO4: 0.02,
+                    vKMnO4: 16.8
+                });
+                const userAnswer = ref(null);
+                const calcMessage = ref('');
+                const calcCorrect = ref(false);
+
+                const checkCalculation = () => {
+                    // n(KMnO4) = 0.02 * 0.0168 = 0.000336 mol
+                    // n(FeSO4) = 5 * 0.000336 = 0.00168 mol
+                    // C(FeSO4) = 0.00168 / 0.02 = 0.084 M
+                    const correctAnswer = (5 * calcProblem.cKMnO4 * calcProblem.vKMnO4) / calcProblem.vFe;
+                    const tolerance = correctAnswer * 0.02; // 2% tolerance
+
+                    if (Math.abs(userAnswer.value - correctAnswer) < tolerance) {
+                        calcMessage.value = `Chính xác! Đáp án: ${correctAnswer.toFixed(4)} M`;
+                        calcCorrect.value = true;
+                    } else {
+                        calcMessage.value = `Chưa đúng. Gợi ý: Dùng công thức n(KMnO₄) × 5 = n(FeSO₄)`;
+                        calcCorrect.value = false;
+                    }
+                };
+
+                // Practice - Color sequence
+                const colorSequence = ref([
+                    { name: 'Xanh lục nhạt', hex: '#d1fae5', correct: 1, order: null, selected: false },
+                    { name: 'Vàng nâu', hex: '#fbbf24', correct: 2, order: null, selected: false },
+                    { name: 'Hồng nhạt', hex: '#fda4af', correct: 3, order: null, selected: false }
+                ]);
+                let colorOrderCount = 0;
+                const colorMessage = ref('');
+                const colorCorrect = ref(false);
+
+                const selectColorOrder = (idx) => {
+                    if (colorSequence.value[idx].order) {
+                        // Deselect
+                        colorOrderCount--;
+                        colorSequence.value[idx].order = null;
+                        colorSequence.value[idx].selected = false;
+                        // Renumber others
+                        colorSequence.value.forEach(c => {
+                            if (c.order && c.order > colorSequence.value[idx].order) {
+                                c.order--;
+                            }
+                        });
+                    } else {
+                        // Select
+                        colorOrderCount++;
+                        colorSequence.value[idx].order = colorOrderCount;
+                        colorSequence.value[idx].selected = true;
+                    }
+                };
+
+                const checkColorSequence = () => {
+                    const allCorrect = colorSequence.value.every(c => c.order === c.correct);
+                    if (allCorrect) {
+                        colorMessage.value = 'Hoàn toàn chính xác! Bạn đã hiểu rõ về sự thay đổi màu sắc.';
+                        colorCorrect.value = true;
+                    } else {
+                        colorMessage.value = 'Chưa đúng. Hãy xem lại lý thuyết về màu sắc trong chuẩn độ.';
+                        colorCorrect.value = false;
+                    }
+                };
+
+                const resetColors = () => {
+                    colorSequence.value.forEach(c => {
+                        c.order = null;
+                        c.selected = false;
+                    });
+                    colorOrderCount = 0;
+                    colorMessage.value = '';
+                };
+
+                // Quiz
+                const questions = ref([
+                    {
+                        text: 'Trong phản ứng chuẩn độ KMnO₄ và FeSO₄, chất nào đóng vai trò là chất oxi hóa?',
+                        options: ['FeSO₄', 'KMnO₄', 'H₂SO₄', 'H₂O'],
+                        correct: 1,
+                        userAnswer: null,
+                        showResult: false,
+                        explanation: 'KMnO₄ (MnO₄⁻) là chất oxi hóa vì Mn nhận electron, số oxi hóa giảm từ +7 xuống +2.'
+                    },
+                    {
+                        text: 'Tỷ lệ mol giữa KMnO₄ và FeSO₄ trong phản ứng là:',
+                        options: ['1:1', '1:5', '5:1', '2:5'],
+                        correct: 1,
+                        userAnswer: null,
+                        showResult: false,
+                        explanation: '1 mol MnO₄⁻ nhận 5e⁻, 1 mol Fe²⁺ nhường 1e⁻, nên tỷ lệ là 1:5.'
+                    },
+                    {
+                        text: 'Điểm tương đương trong chuẩn độ được nhận biết bằng:',
+                        options: [
+                            'Dung dịch chuyển sang màu xanh đậm',
+                            'Xuất hiện kết tủa trắng',
+                            'Dung dịch chuyển sang màu hồng nhạt bền',
+                            'Dung dịch trong suốt hoàn toàn'
+                        ],
+                        correct: 2,
+                        userAnswer: null,
+                        showResult: false,
+                        explanation: 'Khi đạt điểm tương đương, một giọt KMnO₄ dư làm dung dịch có màu hồng nhạt bền vững.'
+                    },
+                    {
+                        text: 'Vai trò của H₂SO₄ trong thí nghiệm này là:',
+                        options: [
+                            'Chất oxi hóa',
+                            'Chất khử',
+                            'Tạo môi trường axit cần thiết',
+                            'Chỉ thị màu'
+                        ],
+                        correct: 2,
+                        userAnswer: null,
+                        showResult: false,
+                        explanation: 'H₂SO₄ tạo môi trường axit (cung cấp H⁺) cần thiết cho phản ứng oxi hóa khử xảy ra.'
+                    },
+                    {
+                        text: 'Số oxi hóa của Mn thay đổi như thế nào trong phản ứng?',
+                        options: ['+2 → +7', '+7 → +2', '+4 → +2', '+2 → +4'],
+                        correct: 1,
+                        userAnswer: null,
+                        showResult: false,
+                        explanation: 'Trong MnO₄⁻, Mn có số oxi hóa +7, sau phản ứng thành Mn²⁺ có số oxi hóa +2.'
+                    }
+                ]);
+
+                const quizSubmitted = ref(false);
+
+                const submitQuiz = () => {
+                    questions.value.forEach(q => q.showResult = true);
+                    quizSubmitted.value = true;
+                };
+
+                const calculateScore = () => {
+                    return questions.value.filter(q => q.userAnswer === q.correct).length;
+                };
+
+                const resetQuiz = () => {
+                    questions.value.forEach(q => {
+                        q.userAnswer = null;
+                        q.showResult = false;
+                    });
+                    quizSubmitted.value = false;
+                };
+
+                return {
+                    currentTab,
+                    tabs,
+                    // Simulation
+                    params,
+                    titrationStarted,
+                    titrationComplete,
+                    dropCount,
+                    volumeUsed,
+                    isDropping,
+                    showDroplet,
+                    calculatedConc,
+                    buretteLevel,
+                    flaskLiquidHeight,
+                    flaskColor,
+                    progress,
+                    experimentLogs,
+                    startTitration,
+                    addDrop,
+                    resetTitration,
+                    // Practice
+                    balance,
+                    balanceMessage,
+                    balanceSuccess,
+                    checkBalance,
+                    calcProblem,
+                    userAnswer,
+                    calcMessage,
+                    calcCorrect,
+                    checkCalculation,
+                    colorSequence,
+                    colorMessage,
+                    colorCorrect,
+                    selectColorOrder,
+                    checkColorSequence,
+                    resetColors,
+                    // Quiz
+                    questions,
+                    quizSubmitted,
+                    submitQuiz,
+                    calculateScore,
+                    resetQuiz
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+
+</html>
